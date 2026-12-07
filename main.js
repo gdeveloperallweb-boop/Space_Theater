@@ -280,6 +280,8 @@ function broadcastState(includeConfig = false) {
         projectorFullscreen: Boolean(config.projectorFullscreen),
         hasIdleVideo: Boolean(snapshot.media.activeIdleAbsPath),
         hasMainVideo: Boolean(snapshot.media.activeMainAbsPath),
+        activeIdleRelPath: config.activeIdleRelPath,
+        idleFiles: snapshot.media.idleFiles.map((f) => ({ name: f.name, relPath: f.relPath, hasThumb: f.hasThumb })),
         activeMainRelPath: config.activeMainRelPath,
         mainFiles: snapshot.media.mainFiles.map((f) => ({ name: f.name, relPath: f.relPath, hasThumb: f.hasThumb })),
       },
@@ -592,6 +594,8 @@ async function startRemoteServer() {
         projectorFullscreen: Boolean(config.projectorFullscreen),
         hasIdleVideo: Boolean(snap.media.activeIdleAbsPath),
         hasMainVideo: Boolean(snap.media.activeMainAbsPath),
+        activeIdleRelPath: config.activeIdleRelPath,
+        idleFiles: snap.media.idleFiles.map((f) => ({ name: f.name, relPath: f.relPath, hasThumb: f.hasThumb })),
         activeMainRelPath: config.activeMainRelPath,
         mainFiles: snap.media.mainFiles.map((f) => ({ name: f.name, relPath: f.relPath, hasThumb: f.hasThumb })),
       },
@@ -625,6 +629,11 @@ async function startRemoteServer() {
             break;
           case 'TOGGLE_FULLSCREEN':
             updateConfigAndApply({ projectorFullscreen: !config.projectorFullscreen });
+            break;
+          case 'SELECT_IDLE_VIDEO':
+            if (typeof msg.relPath === 'string' && runtime.state === 'IDLE') {
+              updateConfigAndApply({ activeIdleRelPath: msg.relPath });
+            }
             break;
           case 'SELECT_MAIN_VIDEO':
             if (typeof msg.relPath === 'string' && runtime.state === 'IDLE') {
@@ -780,6 +789,11 @@ async function startDevServer() {
             break;
           case 'TOGGLE_FULLSCREEN':
             updateConfigAndApply({ projectorFullscreen: !config.projectorFullscreen });
+            break;
+          case 'SELECT_IDLE_VIDEO':
+            if (typeof msg.relPath === 'string' && runtime.state === 'IDLE') {
+              updateConfigAndApply({ activeIdleRelPath: msg.relPath });
+            }
             break;
           case 'SELECT_MAIN_VIDEO':
             if (typeof msg.relPath === 'string' && runtime.state === 'IDLE') {

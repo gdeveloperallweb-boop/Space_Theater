@@ -8,6 +8,7 @@ const fsrPctEl = document.getElementById('fsr-pct');
 const fsrFill = document.getElementById('fsr-fill');
 
 const livePreview = document.getElementById('live-preview');
+const idleList = document.getElementById('idle-list');
 const missionList = document.getElementById('mission-list');
 const btnStart = document.getElementById('btn-start');
 const btnPause = document.getElementById('btn-pause');
@@ -34,34 +35,37 @@ function sendAction(action, extra = {}) {
   }
 }
 
-let lastMissionKey = '';
+const lastGridKeys = new Map();
 
-function renderMissionGrid(mainFiles, activeMainRelPath, state) {
+/**
+ * Render selectable media cards (Idle or Main Mission) into a grid container.
+ */
+function renderMediaGrid(container, files, activeRelPath, state, actionName, emptyText) {
   const key = JSON.stringify({
-    files: (mainFiles || []).map((f) => `${f.relPath}:${f.hasThumb ? 1 : 0}`),
-    activeMainRelPath,
+    files: (files || []).map((f) => `${f.relPath}:${f.hasThumb ? 1 : 0}`),
+    activeRelPath,
     disabled: state !== 'IDLE',
   });
-  if (key === lastMissionKey) return;
-  lastMissionKey = key;
+  if (key === lastGridKeys.get(container)) return;
+  lastGridKeys.set(container, key);
 
-  missionList.innerHTML = '';
-  if (!mainFiles || !mainFiles.length) {
+  container.innerHTML = '';
+  if (!files || !files.length) {
     const empty = document.createElement('div');
     empty.style.cssText = 'grid-column: span 2; color: #94a3b8; font-size: 0.84rem;';
-    empty.textContent = '-- ยังไม่มีไฟล์ภารกิจ --';
-    missionList.appendChild(empty);
+    empty.textContent = emptyText;
+    container.appendChild(empty);
     return;
   }
 
-  for (const f of mainFiles) {
-    const isActive = f.relPath === activeMainRelPath;
+  for (const f of files) {
+    const isActive = f.relPath === activeRelPath;
     const card = document.createElement('button');
     card.type = 'button';
     card.className = `mission-card${isActive ? ' active' : ''}`;
     card.disabled = state !== 'IDLE';
     card.addEventListener('click', () => {
-      sendAction('SELECT_MAIN_VIDEO', { relPath: f.relPath });
+      sendAction(actionName, { relPath: f.relPath });
     });
 
     const thumb = document.createElement('img');
@@ -76,18 +80,26 @@ function renderMissionGrid(mainFiles, activeMainRelPath, state) {
 
     card.appendChild(thumb);
     card.appendChild(title);
-    missionList.appendChild(card);
+    container.appendChild(card);
   }
 }
 
 function renderState(data) {
-  const { state, videoProgress, fsrRaw, fsrCharge, arduino, volume, muted, projectorFullscreen, hasMainVideo, mainFiles, activeMainRelPath } = data;
+  const { state, videoProgress, fsrRaw, fsrCharge, arduino, volume, muted, projectorFullscreen, hasMainVideo } = data;
+  const idleFiles = data.idleFiles ?? data.media?.idleFiles;
+  const activeIdleRelPath = data.activeIdleRelPath ?? data.config?.activeIdleRelPath;
+  const mainFiles = data.mainFiles ?? data.media?.mainFiles;
+  const activeMainRelPath = data.activeMainRelPath ?? data.config?.activeMainRelPath;
+
   if (typeof projectorFullscreen === 'boolean') {
     btnFullscreen.textContent = projectorFullscreen ? '⛶ ออกจากเต็มจอ' : '⛶ เต็มจอ';
   }
 
+  if (Array.isArray(idleFiles)) {
+    renderMediaGrid(idleList, idleFiles, activeIdleRelPath, state, 'SELECT_IDLE_VIDEO', '-- ยังไม่มีไฟล์ Idle --');
+  }
   if (Array.isArray(mainFiles)) {
-    renderMissionGrid(mainFiles, activeMainRelPath, state);
+    renderMediaGrid(missionList, mainFiles, activeMainRelPath, state, 'SELECT_MAIN_VIDEO', '-- ยังไม่มีไฟล์ภารกิจ --');
   }
 
   stateBadge.textContent = state;
