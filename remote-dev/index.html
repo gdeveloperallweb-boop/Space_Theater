@@ -24,9 +24,17 @@
     </div>
   </header>
 
+  <nav class="tab-nav" id="tab-nav">
+    <button class="tab-btn active" data-tab="control">🎬 ควบคุม &amp; วิดีโอ</button>
+    <button class="tab-btn" data-tab="display">🖥️ จอฉาย &amp; ตัดขอบ</button>
+    <button class="tab-btn" data-tab="sensor">🔌 เซ็นเซอร์ Arduino</button>
+    <button class="tab-btn" data-tab="effects">✨ เอฟเฟค &amp; HUD</button>
+    <button class="tab-btn" data-tab="all">📋 แสดงทั้งหมด</button>
+  </nav>
+
   <main class="grid">
     <!-- 1. Live Preview & Mission Control -->
-    <section class="card">
+    <section class="card" data-category="control">
       <h2>1. Live Preview &amp; ควบคุมการฉาย</h2>
       <div class="preview-box">
         <img id="live-preview" class="preview-img" alt="Projector Live Preview" />
@@ -58,7 +66,7 @@
     </section>
 
     <!-- 2. Portable Media & Upload -->
-    <section class="card">
+    <section class="card" data-category="control">
       <h2>2. ไฟล์วิดีโอ (อัปโหลด / เลือกเล่น) และฉาก Warp</h2>
 
       <div class="media-block">
@@ -102,7 +110,7 @@
     </section>
 
     <!-- 3. Arduino & FSR406 -->
-    <section class="card">
+    <section class="card" data-category="sensor">
       <h2>3. เซ็นเซอร์คอนโซล (Arduino + FSR406)</h2>
       <div class="row-inline">
         <select id="select-com"></select>
@@ -138,7 +146,7 @@
     </section>
 
     <!-- 4. Projector Display -->
-    <section class="card">
+    <section class="card" data-category="display">
       <h2>4. จอโปรเจคเตอร์ (Display Output)</h2>
       <div class="row-inline">
         <select id="select-display"></select>
@@ -151,7 +159,7 @@
     </section>
 
     <!-- Keystone / Projection Mapping -->
-    <section class="card card-wide">
+    <section class="card card-wide" data-category="display">
       <div class="media-header" style="margin-bottom: 12px;">
         <h2 style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">ปรับเก็บมุมจอ &amp; หมุนองศา (Keystone / 4-Corner Mapping)</h2>
         <button id="btn-reset-keystone" class="btn btn-secondary btn-sm">↺ รีเซ็ตมุมจอ</button>
@@ -223,7 +231,7 @@
     </section>
 
     <!-- Corner & Edge Mask (Octagon Cut) -->
-    <section class="card card-wide">
+    <section class="card card-wide" data-category="display">
       <div class="media-header" style="margin-bottom: 12px;">
         <h2 style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">ตัดขอบมุมจอ &amp; หมุนรอยตัด (Corner Mask / Octagon Cut)</h2>
         <div class="row-inline">
@@ -348,7 +356,7 @@
     </section>
 
     <!-- 5. Screen Effects -->
-    <section class="card card-wide">
+    <section class="card card-wide" data-category="effects">
       <h2>5. เอฟเฟคหน้าจอ (Screen Effects)</h2>
       <div class="effects-grid">
         <div class="effect-item">
@@ -396,9 +404,29 @@
         </div>
       </div>
 
-      <div class="field" style="margin-top: 12px; max-width: 360px;">
-        <label for="input-hud-offset">ระยะห่าง HUD ปุ่มกดจากขอบล่าง (px): <span id="val-hud-offset">48</span></label>
-        <input id="input-hud-offset" type="range" min="10" max="260" value="48" />
+      <div class="pm-corner" style="margin-top: 12px;">
+        <div class="row-inline" style="justify-content: space-between; margin-bottom: 8px;">
+          <div class="pm-corner-title" style="margin-bottom: 0;">ตำแหน่งและระยะเอฟเฟคแผงควบคุม (HUD Layout)</div>
+          <button id="btn-reset-hud-layout" class="btn btn-secondary btn-sm">รีเซ็ตตำแหน่ง HUD</button>
+        </div>
+        <div class="effects-grid">
+          <div class="field">
+            <label for="input-hud-offset">ระยะจากขอบล่าง (Bottom px): <span id="val-hud-offset">48</span></label>
+            <input id="input-hud-offset" type="range" min="0" max="600" step="1" value="48" />
+          </div>
+          <div class="field">
+            <label for="input-hud-offset-x">ตำแหน่งแนวนอน ซ้าย/ขวา (Offset X px): <span id="val-hud-offset-x">0</span></label>
+            <input id="input-hud-offset-x" type="range" min="-400" max="400" step="1" value="0" />
+          </div>
+          <div class="field">
+            <label for="input-hud-gap">ระยะห่างระหว่างแผง (Panel Gap px): <span id="val-hud-gap">18</span></label>
+            <input id="input-hud-gap" type="range" min="0" max="200" step="1" value="18" />
+          </div>
+          <div class="field">
+            <label for="input-hud-scale">ขนาดแผงควบคุม (Scale %): <span id="val-hud-scale">100</span>%</label>
+            <input id="input-hud-scale" type="range" min="50" max="150" step="1" value="100" />
+          </div>
+        </div>
       </div>
     </section>
   </main>

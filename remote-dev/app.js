@@ -46,6 +46,13 @@ const chkFxTelemetry = document.getElementById('chk-fx-telemetry');
 const chkFxMalfunction = document.getElementById('chk-fx-malfunction');
 const inputHudOffset = document.getElementById('input-hud-offset');
 const valHudOffset = document.getElementById('val-hud-offset');
+const inputHudOffsetX = document.getElementById('input-hud-offset-x');
+const valHudOffsetX = document.getElementById('val-hud-offset-x');
+const inputHudGap = document.getElementById('input-hud-gap');
+const valHudGap = document.getElementById('val-hud-gap');
+const inputHudScale = document.getElementById('input-hud-scale');
+const valHudScale = document.getElementById('val-hud-scale');
+const btnResetHudLayout = document.getElementById('btn-reset-hud-layout');
 
 const btnResetKeystone = document.getElementById('btn-reset-keystone');
 const PM_KEYS = ['rotateDeg', 'tlX', 'tlY', 'trX', 'trY', 'blX', 'blY', 'brX', 'brY'];
@@ -209,6 +216,12 @@ function renderSnapshot(snapshot) {
   chkFxMalfunction.checked = currentConfig.fxMalfunctionEnabled !== false;
   inputHudOffset.value = currentConfig.hudBottomOffset ?? 48;
   valHudOffset.textContent = currentConfig.hudBottomOffset ?? 48;
+  inputHudOffsetX.value = currentConfig.hudOffsetX ?? 0;
+  valHudOffsetX.textContent = currentConfig.hudOffsetX ?? 0;
+  inputHudGap.value = currentConfig.hudPanelGap ?? 18;
+  valHudGap.textContent = currentConfig.hudPanelGap ?? 18;
+  inputHudScale.value = currentConfig.hudScale ?? 100;
+  valHudScale.textContent = currentConfig.hudScale ?? 100;
 
   const pm = currentConfig.projectionMapping || {};
   for (const k of PM_KEYS) {
@@ -408,6 +421,23 @@ inputHudOffset.addEventListener('input', () => {
   valHudOffset.textContent = inputHudOffset.value;
   sendMsg({ action: 'UPDATE_CONFIG', partial: { hudBottomOffset: Number(inputHudOffset.value) } });
 });
+inputHudOffsetX.addEventListener('input', () => {
+  valHudOffsetX.textContent = inputHudOffsetX.value;
+  sendMsg({ action: 'UPDATE_CONFIG', partial: { hudOffsetX: Number(inputHudOffsetX.value) } });
+});
+inputHudGap.addEventListener('input', () => {
+  valHudGap.textContent = inputHudGap.value;
+  sendMsg({ action: 'UPDATE_CONFIG', partial: { hudPanelGap: Number(inputHudGap.value) } });
+});
+inputHudScale.addEventListener('input', () => {
+  valHudScale.textContent = inputHudScale.value;
+  sendMsg({ action: 'UPDATE_CONFIG', partial: { hudScale: Number(inputHudScale.value) } });
+});
+btnResetHudLayout.addEventListener('click', () => {
+  const defaults = { hudBottomOffset: 48, hudOffsetX: 0, hudPanelGap: 18, hudScale: 100 };
+  Object.assign(currentConfig, defaults);
+  sendMsg({ action: 'UPDATE_CONFIG', partial: defaults });
+});
 
 for (const k of PM_KEYS) {
   const { range, num } = pmControls[k];
@@ -469,4 +499,37 @@ btnResetMask.addEventListener('click', () => {
   sendMsg({ action: 'UPDATE_CONFIG', partial: { cornerMask: resetCm } });
 });
 
+function initCategoryTabs() {
+  const tabBtns = Array.from(document.querySelectorAll('#tab-nav .tab-btn'));
+  const cards = Array.from(document.querySelectorAll('main.grid > section.card'));
+  if (!tabBtns.length || !cards.length) return;
+
+  const applyTab = (tab) => {
+    const valid = tabBtns.some((b) => b.dataset.tab === tab) ? tab : 'control';
+    tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === valid));
+
+    const visibleCards = [];
+    cards.forEach((c) => {
+      const show = valid === 'all' || c.dataset.category === valid;
+      c.classList.toggle('tab-hidden', !show);
+      c.classList.remove('tab-span-full');
+      if (show) visibleCards.push(c);
+    });
+
+    if (visibleCards.length === 1) {
+      visibleCards[0].classList.add('tab-span-full');
+    }
+    try { localStorage.setItem('spaceTheaterDevTab', valid); } catch (_) {}
+  };
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => applyTab(btn.dataset.tab));
+  });
+
+  let saved = 'control';
+  try { saved = localStorage.getItem('spaceTheaterDevTab') || 'control'; } catch (_) {}
+  applyTab(saved);
+}
+
+initCategoryTabs();
 connectWebSocket();

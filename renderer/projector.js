@@ -595,10 +595,23 @@ function clearEngagedPanelHold() {
   }
 }
 
+function applyHudLayout(cfg) {
+  if (!bottomDock || !cfg) return;
+  const bottomOffset = Number(cfg.hudBottomOffset ?? 48);
+  const offsetX = Number(cfg.hudOffsetX ?? 0);
+  const panelGap = Math.max(0, Number(cfg.hudPanelGap ?? 18));
+  const scalePct = Math.max(50, Math.min(150, Number(cfg.hudScale ?? 100)));
+
+  bottomDock.style.bottom = `${bottomOffset}px`;
+  bottomDock.style.gap = `${panelGap}px`;
+  bottomDock.style.transformOrigin = 'bottom center';
+  bottomDock.style.transform = `translateX(calc(-50% + ${offsetX}px)) scale(${scalePct / 100})`;
+}
+
 function updateHud(snapshot) {
   const { state, fsrCharge, config } = snapshot;
   const enabled = config.hudEnabled !== false;
-  bottomDock.style.bottom = `${config.hudBottomOffset ?? 48}px`;
+  applyHudLayout(config);
 
   if (malfunctionActive) return;
 
