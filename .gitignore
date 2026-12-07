@@ -1,0 +1,15 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+*.log
+
+# Large local video assets (exceed GitHub 100 MB limit)
+mediaAssets/
+media/idle/
+media/main/
+media/.thumbs/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini

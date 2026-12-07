@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Theater v1.0.1 — Interactive Web Preview</title>
+  <link rel="icon" type="image/png" href="build/icon.png" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02050d;
+      color: #e6f4ff;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    #stage-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000;
+    }
+
+    .demo-bar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(6, 14, 30, 0.82);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 232, 255, 0.16);
+      backdrop-filter: blur(10px);
+      max-width: calc(100vw - 24px);
+    }
+
+    .demo-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 8px;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #7ee8ff;
+      white-space: nowrap;
+    }
+
+    .demo-brand img {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+    }
+
+    .state-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 232, 255, 0.15);
+      border: 1px solid rgba(56, 232, 255, 0.4);
+      color: #38e8ff;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e6f4ff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .btn:hover {
+      background: rgba(56, 232, 255, 0.18);
+      border-color: rgba(56, 232, 255, 0.55);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: rgba(125, 211, 252, 0.7);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(14, 165, 233, 0.45);
+    }
+
+    .btn-primary:active,
+    .btn-primary.holding {
+      transform: scale(0.96);
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fde68a;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.65);
+    }
+
+    .btn-hide {
+      padding: 6px 9px;
+      opacity: 0.75;
+    }
+
+    .demo-bar.minimized {
+      padding: 6px 10px;
+    }
+
+    .demo-bar.minimized>*:not(.btn-hide):not(.demo-brand) {
+      display: none;
+    }
+
+    .demo-bar.minimized .demo-brand {
+      border-right: none;
+      padding-right: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <iframe id="stage-frame" src="renderer/projector.html" title="Space Theater Projector"></iframe>
+
+  <div id="demo-bar" class="demo-bar">
+    <div class="demo-brand">
+      <img src="build/icon.png" alt="Space Theater" />
+      <span>SPACE THEATER v1.0.1</span>
+    </div>
+    <span id="state-pill" class="state-pill">IDLE</span>
+    <button id="btn-hold" class="btn btn-primary" title="กดค้างไว้เพื่อชาร์จพลังวาร์ป (เหมือนเซ็นเซอร์ FSR406)">
+      กดค้างเพื่อวาร์ป (Hold)
+    </button>
+    <button id="btn-warp" class="btn">วาร์ปทันที</button>
+    <button id="btn-reset" class="btn">รีเซ็ต IDLE</button>
+    <button id="btn-hud" class="btn">สลับ HUD</button>
+    <button id="btn-fs" class="btn">เต็มจอ</button>
+    <a class="btn" href="remote/index.html" target="_blank" rel="noopener">Remote UI</a>
+    <a class="btn" href="https://github.com/gdeveloperallweb-boop/Space_Theater" target="_blank" rel="noopener">GitHub</a>
+    <button id="btn-toggle-bar" class="btn btn-hide" title="ย่อ/ขยายแถบควบคุม">▲</button>
+  </div>
+
+  <script>
+    const frame = document.getElementById('stage-frame');
+    const statePill = document.getElementById('state-pill');
+    const btnHold = document.getElementById('btn-hold');
+    const demoBar = document.getElementById('demo-bar');
+    const btnToggleBar = document.getElementById('btn-toggle-bar');
+
+    function postToStage(type) {
+      if (frame.contentWindow) {
+        frame.contentWindow.postMessage({ type }, '*');
+      }
+    }
+
+    function startHold(e) {
+      e.preventDefault();
+      btnHold.classList.add('holding');
+      postToStage('DEMO_HOLD_START');
+    }
+
+    function endHold(e) {
+      e.preventDefault();
+      btnHold.classList.remove('holding');
+      postToStage('DEMO_HOLD_END');
+    }
+
+    btnHold.addEventListener('mousedown', startHold);
+    btnHold.addEventListener('touchstart', startHold, { passive: false });
+    window.addEventListener('mouseup', endHold);
+    window.addEventListener('touchend', endHold);
+
+    document.getElementById('btn-warp').addEventListener('click', () => postToStage('DEMO_WARP_NOW'));
+    document.getElementById('btn-reset').addEventListener('click', () => postToStage('DEMO_RESET'));
+    document.getElementById('btn-hud').addEventListener('click', () => postToStage('DEMO_TOGGLE_HUD'));
+
+    document.getElementById('btn-fs').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    btnToggleBar.addEventListener('click', () => {
+      demoBar.classList.toggle('minimized');
+      btnToggleBar.textContent = demoBar.classList.contains('minimized') ? '▼' : '▲';
+    });
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'SPACE_THEATER_STATE') {
+        const pct = e.data.state === 'CHARGING' ? ` ${Math.round((e.data.fsrCharge || 0) * 100)}%` : '';
+        statePill.textContent = `${e.data.state}${pct}`;
+      }
+    });
+  </script>
+</body>
+
+</html>

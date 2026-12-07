@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Theater — Dev Remote</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>SPACE THEATER — DEV REMOTE</h1>
+        <p>Full Configuration &amp; Upload Console</p>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <span id="ws-status" class="badge badge-offline">Connecting...</span>
+      <span id="badge-state" class="badge badge-idle">IDLE</span>
+      <span id="badge-arduino" class="badge badge-offline">Arduino: Offline</span>
+      <button id="btn-toggle-fullscreen" class="btn btn-secondary btn-sm">⛶ ออกจากเต็มจอ</button>
+      <button id="btn-focus-projector" class="btn btn-secondary btn-sm">เปิด / โฟกัสจอฉาย</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 1. Live Preview & Mission Control -->
+    <section class="card">
+      <h2>1. Live Preview &amp; ควบคุมการฉาย</h2>
+      <div class="preview-box">
+        <img id="live-preview" class="preview-img" alt="Projector Live Preview" />
+        <span class="preview-badge">LIVE PREVIEW</span>
+      </div>
+
+      <div class="btn-group">
+        <button id="btn-start" class="btn btn-primary">🚀 Mission Start</button>
+        <button id="btn-pause" class="btn btn-warning">⏸ Pause / Resume</button>
+        <button id="btn-warp-back" class="btn btn-info">🌌 Mission Stop</button>
+        <button id="btn-reset" class="btn btn-danger">↺ Reset</button>
+      </div>
+
+      <div class="progress-block">
+        <div class="progress-label">
+          <span>ความคืบหน้าวิดีโอหลัก</span>
+          <span id="video-time">00:00 / 00:00</span>
+        </div>
+        <div class="progress-track">
+          <div id="video-progress-bar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="row-inline">
+        <label for="slider-volume">ระดับเสียง (<span id="val-volume">85%</span>)</label>
+        <input id="slider-volume" type="range" min="0" max="100" value="85" />
+        <button id="btn-mute" class="btn btn-secondary btn-sm">🔊 ปกติ</button>
+      </div>
+    </section>
+
+    <!-- 2. Portable Media & Upload -->
+    <section class="card">
+      <h2>2. ไฟล์วิดีโอ (อัปโหลด / เลือกเล่น) และฉาก Warp</h2>
+
+      <div class="media-block">
+        <div class="media-header">
+          <label>วิดีโอช่วงรอ (<code>media/idle/</code>)</label>
+          <label class="btn btn-primary btn-sm upload-btn">
+            + อัปโหลดไฟล์ Idle
+            <input id="upload-idle" type="file" accept="video/*" multiple hidden />
+          </label>
+        </div>
+        <label class="checkbox-label" style="margin-bottom: 6px;">
+          <input id="chk-idle-loop-all" type="checkbox" />
+          เล่นวนต่อเนื่องทุกไฟล์ในหมวด Idle
+        </label>
+        <div id="list-idle" class="media-list"></div>
+      </div>
+
+      <div class="media-block">
+        <div class="media-header">
+          <label>วิดีโอภารกิจหลัก (<code>media/main/</code>)</label>
+          <label class="btn btn-primary btn-sm upload-btn">
+            + อัปโหลดไฟล์ Main
+            <input id="upload-main" type="file" accept="video/*" multiple hidden />
+          </label>
+        </div>
+        <div id="list-main" class="media-list"></div>
+      </div>
+
+      <div id="upload-status" class="hint" style="margin-bottom: 8px;"></div>
+
+      <div class="two-col">
+        <div class="field">
+          <label for="input-warp-in">เวลา Warp ขาไป (ms)</label>
+          <input id="input-warp-in" type="number" min="1200" max="15000" step="200" value="4200" />
+        </div>
+        <div class="field">
+          <label for="input-warp-out">เวลา Warp ขากลับ (ms)</label>
+          <input id="input-warp-out" type="number" min="1200" max="15000" step="200" value="3600" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Arduino & FSR406 -->
+    <section class="card">
+      <h2>3. เซ็นเซอร์คอนโซล (Arduino + FSR406)</h2>
+      <div class="row-inline">
+        <select id="select-com"></select>
+        <button id="btn-refresh-com" class="btn btn-secondary btn-sm">รีเฟรช</button>
+        <button id="btn-connect-com" class="btn btn-primary btn-sm">เชื่อมต่อ</button>
+        <button id="btn-disconnect-com" class="btn btn-secondary btn-sm">ตัดการเชื่อมต่อ</button>
+      </div>
+
+      <div class="sensor-meter">
+        <div class="progress-label">
+          <span>แรงกด FSR406 (Raw: <strong id="fsr-raw">0</strong> / 1023)</span>
+          <span id="fsr-charge-pct">Charge: 0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="fsr-raw-bar" class="progress-fill fsr-bar"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label for="input-threshold">Threshold แรงกด (50 - 1000)</label>
+          <input id="input-threshold" type="number" min="50" max="1000" step="10" value="250" />
+        </div>
+        <div class="field">
+          <label for="input-hold">เวลากดค้าง (ms)</label>
+          <input id="input-hold" type="number" min="100" max="3000" step="50" value="500" />
+        </div>
+      </div>
+
+      <div class="row-inline" style="margin-top: 10px;">
+        <button id="btn-sim-fsr" class="btn btn-secondary btn-sm">กดค้างจำลอง FSR406 (Test)</button>
+      </div>
+    </section>
+
+    <!-- 4. Projector Display -->
+    <section class="card">
+      <h2>4. จอโปรเจคเตอร์ (Display Output)</h2>
+      <div class="row-inline">
+        <select id="select-display"></select>
+        <button id="btn-refresh-displays" class="btn btn-secondary btn-sm">รีเฟรชจอ</button>
+        <label class="checkbox-label">
+          <input id="chk-fullscreen" type="checkbox" checked />
+          Fullscreen
+        </label>
+      </div>
+    </section>
+
+    <!-- Keystone / Projection Mapping -->
+    <section class="card card-wide">
+      <div class="media-header" style="margin-bottom: 12px;">
+        <h2 style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">ปรับเก็บมุมจอ &amp; หมุนองศา (Keystone / 4-Corner Mapping)</h2>
+        <button id="btn-reset-keystone" class="btn btn-secondary btn-sm">↺ รีเซ็ตมุมจอ</button>
+      </div>
+
+      <div class="pm-rotate-row">
+        <label>หมุนองศาภาพรวม (°)</label>
+        <input id="pm-rotate-range" type="range" min="-45" max="45" step="0.1" value="0" />
+        <input id="pm-rotate-num" class="num-sm" type="number" min="-45" max="45" step="0.1" value="0" />
+      </div>
+
+      <div class="pm-grid">
+        <div class="pm-corner">
+          <div class="pm-corner-title">บนซ้าย (Top-Left)</div>
+          <div class="pm-axis-row">
+            <span>X</span>
+            <input id="pm-tlX-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-tlX-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>Y</span>
+            <input id="pm-tlY-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-tlY-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="pm-corner">
+          <div class="pm-corner-title">บนขวา (Top-Right)</div>
+          <div class="pm-axis-row">
+            <span>X</span>
+            <input id="pm-trX-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-trX-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>Y</span>
+            <input id="pm-trY-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-trY-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="pm-corner">
+          <div class="pm-corner-title">ล่างซ้าย (Bottom-Left)</div>
+          <div class="pm-axis-row">
+            <span>X</span>
+            <input id="pm-blX-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-blX-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>Y</span>
+            <input id="pm-blY-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-blY-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="pm-corner">
+          <div class="pm-corner-title">ล่างขวา (Bottom-Right)</div>
+          <div class="pm-axis-row">
+            <span>X</span>
+            <input id="pm-brX-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-brX-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>Y</span>
+            <input id="pm-brY-range" type="range" min="-300" max="300" step="1" value="0" />
+            <input id="pm-brY-num" class="num-sm" type="number" min="-300" max="300" step="1" value="0" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Corner & Edge Mask (Octagon Cut) -->
+    <section class="card card-wide">
+      <div class="media-header" style="margin-bottom: 12px;">
+        <h2 style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">ตัดขอบมุมจอ &amp; หมุนรอยตัด (Corner Mask / Octagon Cut)</h2>
+        <div class="row-inline">
+          <button id="btn-preset-octagon" class="btn btn-primary btn-sm">⬡ ทรงแปดเหลี่ยม (Octagon)</button>
+          <button id="btn-reset-mask" class="btn btn-secondary btn-sm">↺ รีเซ็ตรอยตัด</button>
+        </div>
+      </div>
+
+      <div class="pm-grid" style="margin-bottom: 10px;">
+        <div class="pm-corner">
+          <div class="pm-corner-title">ตัดขอบตรง (บน / ล่าง)</div>
+          <div class="pm-axis-row">
+            <span>บน</span>
+            <input id="cm-top-range" type="range" min="0" max="300" step="1" value="0" />
+            <input id="cm-top-num" class="num-sm" type="number" min="0" max="300" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>ล่าง</span>
+            <input id="cm-bottom-range" type="range" min="0" max="300" step="1" value="0" />
+            <input id="cm-bottom-num" class="num-sm" type="number" min="0" max="300" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="pm-corner">
+          <div class="pm-corner-title">ตัดขอบตรง (ซ้าย / ขวา)</div>
+          <div class="pm-axis-row">
+            <span>ซ้าย</span>
+            <input id="cm-left-range" type="range" min="0" max="300" step="1" value="0" />
+            <input id="cm-left-num" class="num-sm" type="number" min="0" max="300" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>ขวา</span>
+            <input id="cm-right-range" type="range" min="0" max="300" step="1" value="0" />
+            <input id="cm-right-num" class="num-sm" type="number" min="0" max="300" step="1" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pm-grid">
+        <div class="pm-corner">
+          <div class="pm-corner-title">มุมบนซ้าย (Top-Left Cut)</div>
+          <div class="pm-axis-row">
+            <span>ขนาด</span>
+            <input id="cm-tlSize-range" type="range" min="0" max="500" step="1" value="0" />
+            <input id="cm-tlSize-num" class="num-sm" type="number" min="0" max="500" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>องศา</span>
+            <input id="cm-tlAngle-range" type="range" min="-40" max="40" step="0.5" value="0" />
+            <input id="cm-tlAngle-num" class="num-sm" type="number" min="-40" max="40" step="0.5" value="0" />
+          </div>
+        </div>
+
+        <div class="pm-corner">
+          <div class="pm-corner-title">มุมบนขวา (Top-Right Cut)</div>
+          <div class="pm-axis-row">
+            <span>ขนาด</span>
+            <input id="cm-trSize-range" type="range" min="0" max="500" step="1" value="0" />
+            <input id="cm-trSize-num" class="num-sm" type="number" min="0" max="500" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>องศา</span>
+            <input id="cm-trAngle-range" type="range" min="-40" max="40" step="0.5" value="0" />
+            <input id="cm-trAngle-num" class="num-sm" type="number" min="-40" max="40" step="0.5" value="0" />
+          </div>
+        </div>
+
+        <div class="pm-corner">
+          <div class="pm-corner-title">มุมล่างซ้าย (Bottom-Left Cut)</div>
+          <div class="pm-axis-row">
+            <span>ขนาด</span>
+            <input id="cm-blSize-range" type="range" min="0" max="500" step="1" value="0" />
+            <input id="cm-blSize-num" class="num-sm" type="number" min="0" max="500" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>องศา</span>
+            <input id="cm-blAngle-range" type="range" min="-40" max="40" step="0.5" value="0" />
+            <input id="cm-blAngle-num" class="num-sm" type="number" min="-40" max="40" step="0.5" value="0" />
+          </div>
+        </div>
+
+        <div class="pm-corner">
+          <div class="pm-corner-title">มุมล่างขวา (Bottom-Right Cut)</div>
+          <div class="pm-axis-row">
+            <span>ขนาด</span>
+            <input id="cm-brSize-range" type="range" min="0" max="500" step="1" value="0" />
+            <input id="cm-brSize-num" class="num-sm" type="number" min="0" max="500" step="1" value="0" />
+          </div>
+          <div class="pm-axis-row">
+            <span>องศา</span>
+            <input id="cm-brAngle-range" type="range" min="-40" max="40" step="0.5" value="0" />
+            <input id="cm-brAngle-num" class="num-sm" type="number" min="-40" max="40" step="0.5" value="0" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Screen Effects -->
+    <section class="card card-wide">
+      <h2>5. เอฟเฟคหน้าจอ (Screen Effects)</h2>
+      <div class="effects-grid">
+        <div class="effect-item">
+          <div>
+            <div class="effect-title">เอฟเฟคฉากวาร์ป (Hyperspace Warp)</div>
+            <div class="effect-desc">เส้นแสงพุ่งสไตล์ Star Wars + เสียงสังเคราะห์ช่วงวาร์ปไปและกลับ</div>
+          </div>
+          <label class="switch">
+            <input id="chk-fx-warp" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="effect-item">
+          <div>
+            <div class="effect-title">HUD สถานะปุ่มกด (Console HUD)</div>
+            <div class="effect-desc">ไอคอน Sci-Fi และแถบชาร์จแรงกดที่กึ่งกลางล่างจอฉาย</div>
+          </div>
+          <label class="switch">
+            <input id="chk-hud-enabled" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="effect-item">
+          <div>
+            <div class="effect-title">แผงสถานะยานช่วง Idle (Sci-Fi Telemetry)</div>
+            <div class="effect-desc">ค่าสถานะยาน, หลอดพลังงานวาร์ป และสถานะเครื่องยนต์</div>
+          </div>
+          <label class="switch">
+            <input id="chk-fx-telemetry" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="effect-item">
+          <div>
+            <div class="effect-title">เอฟเฟคยานขัดข้อง (Malfunction Alert)</div>
+            <div class="effect-desc">ภาพสั่น + แสงวูบวาบสีแดง + เสียงเตือน เมื่อปล่อยปุ่มก่อนชาร์จเต็ม</div>
+          </div>
+          <label class="switch">
+            <input id="chk-fx-malfunction" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 12px; max-width: 360px;">
+        <label for="input-hud-offset">ระยะห่าง HUD ปุ่มกดจากขอบล่าง (px): <span id="val-hud-offset">48</span></label>
+        <input id="input-hud-offset" type="range" min="10" max="260" value="48" />
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
