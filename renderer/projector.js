@@ -1036,9 +1036,15 @@ function applyCornerMask(cm) {
   const [blDx, blDy] = getCornerDeltas(cm.blSize, cm.blAngle);
   const [brDx, brDy] = getCornerDeltas(cm.brSize, cm.brAngle);
 
+  const consoleHeight = Math.max(0, Number(cm.consoleHeight) || 0);
+  const consoleTopWidth = Math.max(0, cm.consoleTopWidth !== undefined ? Number(cm.consoleTopWidth) : 420) || 0;
+  const consoleBottomWidth = Math.max(0, cm.consoleBottomWidth !== undefined ? Number(cm.consoleBottomWidth) : 680) || 0;
+  const consoleOffsetX = Number(cm.consoleOffsetX) || 0;
+
   if (
     top === 0 && right === 0 && bottom === 0 && left === 0 &&
-    tlDx === 0 && trDx === 0 && blDx === 0 && brDx === 0
+    tlDx === 0 && trDx === 0 && blDx === 0 && brDx === 0 &&
+    consoleHeight === 0
   ) {
     cornerMaskSvg.innerHTML = '';
     return;
@@ -1070,6 +1076,17 @@ function applyCornerMask(cm) {
   }
   if (brDx > 0 || brDy > 0) {
     parts.push(`<polygon points="${x1},${y1} ${x1 - brDx},${y1} ${x1},${y1 - brDy}" fill="#000000"/>`);
+  }
+
+  // Bottom-center raised console trapezoid mask
+  if (consoleHeight > 0 && (consoleTopWidth > 0 || consoleBottomWidth > 0)) {
+    const cx = w / 2 + consoleOffsetX;
+    const topY = Math.max(y0, y1 - consoleHeight);
+    const tlX = cx - consoleTopWidth / 2;
+    const trX = cx + consoleTopWidth / 2;
+    const brX = cx + consoleBottomWidth / 2;
+    const blX = cx - consoleBottomWidth / 2;
+    parts.push(`<polygon points="${tlX},${topY} ${trX},${topY} ${brX},${h} ${blX},${h}" fill="#000000"/>`);
   }
 
   cornerMaskSvg.innerHTML = parts.join('');

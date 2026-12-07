@@ -18,7 +18,12 @@
     volume: 0.85,
     muted: false,
     projectionMapping: { rotateDeg: 0, tlX: 0, tlY: 0, trX: 0, trY: 0, blX: 0, blY: 0, brX: 0, brY: 0 },
-    cornerMask: { top: 0, right: 0, bottom: 0, left: 0, tlSize: 0, tlAngle: 0, trSize: 0, trAngle: 0, blSize: 0, blAngle: 0, brSize: 0, brAngle: 0 },
+    cornerMask: {
+      top: 0, right: 0, bottom: 0, left: 0,
+      tlSize: 0, tlAngle: 0, trSize: 0, trAngle: 0,
+      blSize: 0, blAngle: 0, brSize: 0, brAngle: 0,
+      consoleHeight: 0, consoleTopWidth: 420, consoleBottomWidth: 680, consoleOffsetX: 0,
+    },
   };
 
   let state = 'IDLE';

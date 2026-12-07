@@ -67,7 +67,9 @@ const CM_KEYS = [
   'top', 'bottom', 'left', 'right',
   'tlSize', 'tlAngle', 'trSize', 'trAngle',
   'blSize', 'blAngle', 'brSize', 'brAngle',
+  'consoleHeight', 'consoleTopWidth', 'consoleBottomWidth', 'consoleOffsetX',
 ];
+const CM_DEFAULTS = { consoleTopWidth: 420, consoleBottomWidth: 680 };
 const cmControls = {};
 for (const k of CM_KEYS) {
   cmControls[k] = {
@@ -217,7 +219,7 @@ function renderSnapshot(snapshot) {
 
   const cm = currentConfig.cornerMask || {};
   for (const k of CM_KEYS) {
-    const val = cm[k] ?? 0;
+    const val = cm[k] ?? CM_DEFAULTS[k] ?? 0;
     if (document.activeElement !== cmControls[k].range) cmControls[k].range.value = val;
     if (document.activeElement !== cmControls[k].num) cmControls[k].num.value = val;
   }
@@ -443,6 +445,7 @@ for (const k of CM_KEYS) {
 
 btnPresetOctagon.addEventListener('click', () => {
   const octCm = {
+    ...(currentConfig.cornerMask || {}),
     top: 0, right: 0, bottom: 0, left: 0,
     tlSize: 160, tlAngle: 0,
     trSize: 160, trAngle: 0,
@@ -460,6 +463,7 @@ btnResetMask.addEventListener('click', () => {
     trSize: 0, trAngle: 0,
     blSize: 0, blAngle: 0,
     brSize: 0, brAngle: 0,
+    consoleHeight: 0, consoleTopWidth: 420, consoleBottomWidth: 680, consoleOffsetX: 0,
   };
   currentConfig.cornerMask = resetCm;
   sendMsg({ action: 'UPDATE_CONFIG', partial: { cornerMask: resetCm } });

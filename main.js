@@ -67,6 +67,10 @@ const DEFAULT_CONFIG = {
     trSize: 0, trAngle: 0,
     blSize: 0, blAngle: 0,
     brSize: 0, brAngle: 0,
+    consoleHeight: 0,
+    consoleTopWidth: 420,
+    consoleBottomWidth: 680,
+    consoleOffsetX: 0,
   },
 };
 
